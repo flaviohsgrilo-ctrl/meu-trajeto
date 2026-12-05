@@ -1,6 +1,6 @@
 /* App Meu Trajeto - service worker: guarda o app no celular para abrir sem internet.
    Ao mudar qualquer arquivo do app, aumente o numero da VERSAO para os celulares baixarem a nova. */
-var VERSAO = 'mt-app-v1';
+var VERSAO = 'mt-app-v2';
 var MAPA = 'mt-mapa';
 var LIMITE_MAPA = 600;
 var ARQUIVOS = [
