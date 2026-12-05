@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Meu Trajeto - Insanos MC</title>
+<meta name="description" content="Informe seu trajeto ao Operacional Regional. Informou. Rodou. Protegido.">
+<meta name="theme-color" content="#121212">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Meu Trajeto">
+<link rel="stylesheet" href="leaflet.css">
+<link rel="stylesheet" href="fontes.css">
+<style>
+  :root{
+    --asfalto:#121212; --asfalto2:#1b1b1b; --placa:#222; --campo:#2b2b2b; --borda:#3a3a3a;
+    --texto:#f2f0ea; --suave:#a9a59b; --amarelo:#f5c400; --ouro:#c9a227;
+    --vermelho:#d32f2f; --verde:#2e7d32; --erro:#ff6b5a;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:
+      radial-gradient(circle at 20% 10%, rgba(255,255,255,.035) 0 1px, transparent 1px) 0 0/7px 7px,
+      radial-gradient(circle at 70% 60%, rgba(255,255,255,.025) 0 1px, transparent 1px) 0 0/11px 11px,
+      var(--asfalto);
+    color:var(--texto); font-family:'Barlow',system-ui,sans-serif; font-size:16px; line-height:1.4;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .wrap{max-width:560px;margin:0 auto;padding:0 14px 40px}
+  h1,h2,.cond{font-family:'Barlow Condensed','Arial Narrow',sans-serif;letter-spacing:.02em}
+
+  /* Cabecalho */
+  header{padding:22px 0 10px;text-align:center}
+  .brasoes{display:flex;justify-content:center;align-items:center;gap:22px;margin:0 0 12px}
+  .brasoes img{height:78px;width:auto;display:block;filter:drop-shadow(0 3px 8px rgba(0,0,0,.7))}
+  .clube{font-family:'Barlow Condensed',sans-serif;font-weight:700;color:var(--ouro);letter-spacing:.18em;font-size:13px;text-transform:uppercase}
+  h1{margin:4px 0 2px;font-size:46px;font-weight:800;line-height:1;text-transform:uppercase}
+  h1 span{color:var(--amarelo)}
+  .lema{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:16px;color:var(--suave);letter-spacing:.08em;text-transform:uppercase}
+  .faixa{height:6px;margin:14px auto 0;max-width:260px;
+    background:repeating-linear-gradient(90deg,var(--amarelo) 0 34px,transparent 34px 54px)}
+
+  /* Botoes rapidos */
+  .rapidos{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0 6px}
+  .btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:12px 14px;border:0;border-radius:10px;
+    font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:20px;letter-spacing:.04em;text-transform:uppercase;
+    cursor:pointer;text-decoration:none;color:#111;background:var(--amarelo);width:100%;text-align:center}
+  .btn:active{transform:translateY(1px)}
+  .btn.verde{background:var(--verde);color:#fff}
+  .btn.vermelho{background:var(--vermelho);color:#fff}
+  .btn.escuro{background:var(--campo);color:var(--texto);border:1px solid var(--borda)}
+  .btn.peq{min-height:44px;font-size:16px;padding:8px 10px}
+  .btn[disabled],.btn.off{opacity:.45;pointer-events:none}
+  .viagem{font-size:13px;color:var(--suave);text-align:center;margin:0 0 6px;min-height:18px}
+
+  /* Placas (secoes) */
+  .placa{background:var(--placa);border:1px solid var(--borda);border-radius:12px;margin:16px 0;padding:16px 14px 14px;position:relative;overflow:hidden}
+  .placa::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;
+    background:repeating-linear-gradient(180deg,var(--amarelo) 0 22px,transparent 22px 34px)}
+  .placa h2{margin:0 0 12px;font-size:22px;font-weight:800;text-transform:uppercase;display:flex;align-items:center;gap:10px}
+  .num{background:var(--amarelo);color:#111;border-radius:6px;padding:1px 8px;font-size:18px}
+  label{display:block;font-weight:600;font-size:14px;margin:12px 0 5px;color:#e8e4d8}
+  label .opc{font-weight:400;color:var(--suave)}
+  input[type=text],input[type=tel],input[type=date],input[type=time],select,textarea{
+    width:100%;min-height:48px;padding:10px 12px;border-radius:9px;border:1px solid var(--borda);
+    background:var(--campo);color:var(--texto);font:inherit;font-size:16px;outline:none;appearance:none;-webkit-appearance:none}
+  select{background-image:linear-gradient(45deg,transparent 50%,var(--amarelo) 50%),linear-gradient(135deg,var(--amarelo) 50%,transparent 50%);
+    background-position:calc(100% - 20px) 21px,calc(100% - 14px) 21px;background-size:6px 6px;background-repeat:no-repeat;padding-right:36px}
+  input:focus,select:focus,textarea:focus{border-color:var(--amarelo)}
+  input::placeholder,textarea::placeholder{color:#77736a}
+  .linha{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .campo-erro{border-color:var(--erro)!important;box-shadow:0 0 0 2px rgba(255,107,90,.25)}
+  .achado{font-size:13px;color:var(--ouro);margin-top:4px;min-height:0}
+  .achado.ruim{color:var(--erro)}
+  .ajuda{font-size:13px;color:var(--suave);margin:6px 0 0}
+  .parada{display:flex;gap:8px;margin-bottom:8px}
+  .parada input{flex:1}
+  .x{flex:0 0 48px;min-height:48px;border-radius:9px;border:1px solid var(--borda);background:var(--campo);color:var(--erro);font-size:22px;cursor:pointer}
+  .add{background:none;border:1px dashed var(--borda);color:var(--amarelo);border-radius:9px;width:100%;min-height:44px;font:inherit;font-weight:600;cursor:pointer}
+
+  /* Opcoes em botoes */
+  .opcoes{display:flex;flex-wrap:wrap;gap:8px}
+  .opcoes label{margin:0;flex:1 1 auto}
+  .opcoes input{position:absolute;opacity:0;pointer-events:none}
+  .opcoes span{display:flex;align-items:center;justify-content:center;min-height:46px;padding:8px 12px;border-radius:9px;
+    border:1px solid var(--borda);background:var(--campo);font-weight:600;font-size:15px;cursor:pointer;text-align:center}
+  .opcoes input:checked+span{background:var(--amarelo);color:#111;border-color:var(--amarelo)}
+  .opcoes input:focus-visible+span{outline:2px solid var(--ouro)}
+
+  /* Checklist */
+  .check label{display:flex;align-items:center;gap:12px;min-height:52px;margin:0 0 8px;padding:8px 12px;border-radius:9px;
+    border:1px solid var(--borda);background:var(--campo);font-size:16px;cursor:pointer}
+  .check input{width:24px;height:24px;accent-color:var(--amarelo);flex:0 0 24px}
+  .check label.ok{border-color:var(--verde);background:rgba(46,125,50,.15)}
+
+  /* Mapa */
+  .mapa{height:320px;border-radius:10px;border:1px solid var(--borda);margin-top:10px;background:#d9d4c7}
+  .barra-mapa{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  .info-rota{margin-top:10px;font-size:15px;font-weight:600;color:var(--amarelo);min-height:20px}
+  .aviso{font-size:13px;color:#ffd27a;background:rgba(245,196,0,.08);border:1px solid rgba(245,196,0,.3);border-radius:8px;padding:8px 10px;margin-top:10px}
+  .pino{width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:flex;align-items:center;justify-content:center;
+    border:2px solid #111;box-shadow:0 2px 6px rgba(0,0,0,.5);background:var(--amarelo)}
+  .pino b{transform:rotate(45deg);font:800 14px 'Barlow Condensed',sans-serif;color:#111}
+  .pino.s{background:#4caf50}.pino.d{background:#e53935}.pino.s b,.pino.d b{color:#fff}
+  .leaflet-popup-content{font-family:'Barlow',sans-serif;font-size:14px}
+  .leaflet-popup-content button{margin-top:6px;padding:8px 10px;border:0;border-radius:6px;background:#d32f2f;color:#fff;font-weight:700}
+
+  /* Enviar */
+  .enviar{margin:22px 0 8px}
+  .enviar .btn{min-height:62px;font-size:23px}
+  .rodape{font-size:12.5px;color:var(--suave);text-align:center;margin-top:22px}
+  .rodape button{background:none;border:0;color:var(--ouro);text-decoration:underline;font:inherit;cursor:pointer;padding:6px}
+  .lembrar{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--suave);margin:10px 0 0;font-weight:400}
+  .lembrar input{width:20px;height:20px;accent-color:var(--amarelo)}
+
+  /* Folha (bottom sheet) */
+  .fundo{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;z-index:2000}
+  .folha{position:fixed;left:0;right:0;bottom:0;max-height:92vh;overflow:auto;background:var(--asfalto2);border-top:4px solid var(--amarelo);
+    border-radius:16px 16px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom));z-index:2001;display:none;max-width:600px;margin:0 auto}
+  .folha.vermelha{border-top-color:var(--vermelho)} .folha.verdinha{border-top-color:var(--verde)}
+  .folha h2{margin:0 0 10px;padding-right:44px;font-size:26px;font-weight:800;text-transform:uppercase}
+  .fechar{position:absolute;right:10px;top:8px;background:none;border:0;color:var(--suave);font-size:30px;cursor:pointer;padding:4px 10px}
+  .previa{white-space:pre-wrap;background:#0d0d0d;border:1px solid var(--borda);border-radius:10px;padding:12px;font-size:14px;max-height:42vh;overflow:auto;margin:10px 0 14px;word-break:break-word}
+  .fones{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 14px}
+  .fones a{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:70px;border-radius:10px;background:#fff;color:#111;text-decoration:none;font-weight:700;font-size:13px}
+  .fones a b{font:800 28px 'Barlow Condensed',sans-serif;color:var(--vermelho);line-height:1}
+  .alerta{background:rgba(211,47,47,.15);border:1px solid var(--vermelho);border-radius:9px;padding:10px 12px;font-size:14px;margin:10px 0}
+  .gps{font-size:14px;margin:10px 0;padding:10px 12px;border-radius:9px;background:var(--campo);border:1px solid var(--borda)}
+  .gps.ok{border-color:var(--verde)} .gps.ruim{border-color:#ffb300}
+  .gap{height:10px}
+  .sem-sinal{font-size:13.5px;background:var(--campo);border:1px dashed var(--borda);border-radius:10px;padding:10px 12px;display:grid;gap:8px}
+  .sem-sinal span{color:var(--suave);font-size:12.5px}
+  .oculto{display:none!important}
+  .instalar{position:relative;background:linear-gradient(135deg,#2a2410,#1d1d1d);border:1px solid var(--ouro);border-radius:12px;padding:14px 14px 12px;margin:14px 0 4px;display:grid;gap:8px;font-size:14px}
+  .instalar b{font-family:'Barlow Condensed',sans-serif;font-size:20px;text-transform:uppercase;letter-spacing:.03em;color:var(--amarelo);padding-right:30px}
+  .instalar span{color:#e8e4d8}
+  .instalar #instalarComo{color:var(--suave);font-size:13px}
+  .fechar-card{position:absolute;right:6px;top:4px;background:none;border:0;color:var(--suave);font-size:26px;cursor:pointer;padding:2px 8px}
+  .faixa-offline{position:sticky;top:0;z-index:1500;background:#ffb300;color:#111;font-weight:700;font-size:13.5px;padding:8px 12px;text-align:center}
+
+  /* Tela de quem recebe */
+  .recebido h2 span{color:var(--amarelo)}
+</style>
+</head>
+<body>
+<div class="faixa-offline oculto" id="faixaOffline">📵 Sem internet. O PANE e o CHEGUEI funcionam por SMS; no WhatsApp, a mensagem sai quando o sinal voltar.</div>
+<div class="wrap">
+
+  <header>
+    <div class="brasoes"><img src="brasao-insanos.webp" alt="Brasão Insanos MC" width="63" height="78"><img src="brasao-regional.webp" alt="Brasão Regional Circuito das Águas" width="77" height="78"></div>
+    <div class="clube">Insanos MC · Regional Circuito das Águas</div>
+    <h1>Meu <span>Trajeto</span></h1>
+    <div class="lema">Informou. Rodou. Protegido.</div>
+    <div class="faixa"></div>
+  </header>
+
+  <!-- ===== Tela de quem RECEBE o link da rota ===== -->
+  <section id="telaRecebido" class="placa recebido oculto">
+    <h2><span>Rota</span> informada</h2>
+    <p class="ajuda" style="margin-top:0">Trajeto enviado pelo app Meu Trajeto. Os pontos são os que o integrante marcou; a linha segue as estradas.</p>
+    <div id="mapaRecebido" class="mapa"></div>
+    <div class="info-rota" id="infoRecebido"></div>
+    <div class="gap"></div>
+    <a id="gmapsRecebido" class="btn" target="_blank" rel="noopener">Abrir no Google Maps</a>
+    <div class="gap"></div>
+    <button class="btn escuro peq" id="btnIrFicha">Informar o meu trajeto</button>
+  </section>
+
+  <!-- ===== Tela principal ===== -->
+  <main id="telaFicha">
+    <div class="rapidos">
+      <button class="btn verde" id="btnCheguei">✅ Cheguei</button>
+      <button class="btn vermelho" id="btnPane">🚨 Pane / Apoio</button>
+    </div>
+    <div class="viagem" id="viagemAtual"></div>
+
+    <section class="instalar oculto" id="cardInstalar">
+      <button type="button" class="fechar-card" id="fecharInstalar" aria-label="Fechar">×</button>
+      <b>📲 Instale o app no celular</b>
+      <span>Instalado, ele abre até sem internet: o PANE e o CHEGUEI funcionam por SMS.</span>
+      <button type="button" class="btn peq" id="btnInstalar">Instalar o app</button>
+      <span id="instalarComo"></span>
+    </section>
+
+    <form id="ficha" novalidate autocomplete="on" onsubmit="return false">
+
+      <section class="placa">
+        <h2><span class="num">1/4</span> Quem vai e para onde</h2>
+        <label for="nome">Nome de colete</label>
+        <input type="text" id="nome" placeholder="Ex.: Grilo" autocomplete="nickname" required>
+
+        <label for="divisao">Divisão</label>
+        <select id="divisao" required>
+          <option value="">Escolha a divisão</option>
+          <option>Águas de Lindóia</option>
+          <option>Amparo</option>
+          <option>Lindóia</option>
+          <option>Monte Sião</option>
+          <option>Serra Negra</option>
+          <option>Socorro</option>
+          <option value="__regional">Cargo regional (sem divisão)</option>
+          <option value="__outra">Outra divisão</option>
+        </select>
+        <input type="text" id="divisaoOutra" class="oculto" placeholder="Qual divisão?" style="margin-top:8px">
+
+        <label for="regional">Regional</label>
+        <input type="text" id="regional" value="Circuito das Águas" required>
+
+        <label for="origem">Saindo de (cidade)</label>
+        <input type="text" id="origem" placeholder="Ex.: Amparo SP" required>
+        <div class="achado" id="achado-origem"></div>
+
+        <label for="destino">Destino (cidade)</label>
+        <input type="text" id="destino" placeholder="Ex.: Aparecida SP" required>
+        <div class="achado" id="achado-destino"></div>
+      </section>
+
+      <section class="placa">
+        <h2><span class="num">2/4</span> Quando e por onde</h2>
+        <label>Locais de parada <span class="opc">(opcional)</span></label>
+        <div id="paradas"></div>
+        <button type="button" class="add" id="btnAddParada">+ Adicionar parada</button>
+
+        <label>Saída</label>
+        <div class="linha">
+          <input type="date" id="saidaData" required aria-label="Data da saída">
+          <input type="time" id="saidaHora" required aria-label="Horário da saída">
+        </div>
+        <label>Previsão de retorno</label>
+        <div class="linha">
+          <input type="date" id="retornoData" required aria-label="Data do retorno">
+          <input type="time" id="retornoHora" required aria-label="Horário do retorno">
+        </div>
+
+        <label style="margin-top:18px">Rota no mapa <span class="opc">(opcional, mas ajuda muito o Operacional)</span></label>
+        <div class="barra-mapa">
+          <button type="button" class="btn peq" id="btnRotaAuto">Traçar rota</button>
+          <button type="button" class="btn escuro peq" id="btnManual">Desenhar no mapa</button>
+        </div>
+        <div id="ajudaManual" class="aviso oculto">Modo desenho: toque no mapa para a rota passar por ali. Arraste um ponto para ajustar. Toque num ponto para remover.</div>
+        <div id="mapa" class="mapa"></div>
+        <div class="info-rota" id="infoRota"></div>
+        <div id="avisoRota" class="aviso oculto"></div>
+        <div class="barra-mapa">
+          <button type="button" class="btn escuro peq" id="btnDesfazer">Desfazer ponto</button>
+          <button type="button" class="btn escuro peq" id="btnLimpar">Limpar rota</button>
+        </div>
+        <div class="gap"></div>
+        <a id="gmapsRota" class="btn escuro peq off" target="_blank" rel="noopener">Abrir no Google Maps</a>
+      </section>
+
+      <section class="placa">
+        <h2><span class="num">3/4</span> Contato de emergência</h2>
+        <label for="contatoNome">Nome</label>
+        <input type="text" id="contatoNome" placeholder="Quem avisar se precisar" required>
+        <label for="contatoParentesco">Parentesco <span class="opc">(opcional)</span></label>
+        <input type="text" id="contatoParentesco" placeholder="Ex.: esposa, irmão">
+        <label for="contatoTel">Telefone</label>
+        <input type="tel" id="contatoTel" placeholder="(19) 99999-9999" inputmode="numeric" required>
+      </section>
+
+      <section class="placa">
+        <h2><span class="num">4/4</span> Como vai</h2>
+        <label>Veículo</label>
+        <div class="opcoes" id="grupoVeiculo">
+          <label><input type="radio" name="veiculo" value="Moto" checked><span>🏍️ Moto</span></label>
+          <label><input type="radio" name="veiculo" value="Carro"><span>🚗 Carro</span></label>
+          <label><input type="radio" name="veiculo" value="Outro"><span>Outro</span></label>
+        </div>
+        <input type="text" id="veiculoOutro" class="oculto" placeholder="Qual veículo?" style="margin-top:8px">
+        <label for="modelo">Modelo, cor e placa <span class="opc">(opcional)</span></label>
+        <input type="text" id="modelo" placeholder="Ex.: Iron 883 preta, ABC1D23">
+
+        <label>Vai acompanhado?</label>
+        <div class="opcoes">
+          <label><input type="radio" name="acomp" value="Sozinho" checked><span>Sozinho</span></label>
+          <label><input type="radio" name="acomp" value="Com garupa"><span>Com garupa</span></label>
+          <label><input type="radio" name="acomp" value="Em grupo"><span>Em grupo</span></label>
+        </div>
+        <input type="text" id="acompQuem" class="oculto" placeholder="Com quem? (opcional)" style="margin-top:8px">
+
+        <label>Quando vai avisar que chegou?</label>
+        <div class="opcoes">
+          <label><input type="radio" name="aviso" value="Ao chegar no destino" checked><span>No destino</span></label>
+          <label><input type="radio" name="aviso" value="Ao voltar para casa"><span>Em casa</span></label>
+          <label><input type="radio" name="aviso" value="No destino e ao voltar para casa"><span>Nos dois</span></label>
+        </div>
+      </section>
+
+      <section class="placa check" id="checklist">
+        <h2>Antes de sair</h2>
+        <label><input type="checkbox" value="Pneus"> Pneus calibrados e sem avaria</label>
+        <label><input type="checkbox" value="Óleo"> Óleo conferido</label>
+        <label><input type="checkbox" value="Documentos"> Documentos (CNH e do veículo)</label>
+        <label><input type="checkbox" value="Capa de chuva"> Capa de chuva</label>
+        <label><input type="checkbox" value="Colete"> Colete</label>
+      </section>
+
+      <div class="enviar">
+        <button type="button" class="btn" id="btnEnviar">Enviar ao Operacional Regional</button>
+        <label class="lembrar"><input type="checkbox" id="lembrar" checked> Lembrar meus dados neste celular para a próxima viagem</label>
+      </div>
+    </form>
+
+    <div class="rodape">
+      Nada do que você preenche vai para servidor nenhum: a mensagem sai direto do seu WhatsApp.
+      Se marcado acima, seus dados ficam só neste celular.<br>
+      Dica de estrada: com o app instalado, ele abre sem internet e o PANE funciona pelo SMS.<br>
+      <button type="button" id="btnApagar">Apagar meus dados deste celular</button><br>
+      Insanos sempre, sempre Insanos!
+    </div>
+  </main>
+</div>
+
+<!-- ===== Folhas ===== -->
+<div class="fundo" id="fundo"></div>
+
+<div class="folha" id="folhaEnviar" role="dialog" aria-modal="true" aria-labelledby="tEnviar">
+  <button class="fechar" data-fechar aria-label="Fechar">×</button>
+  <h2 id="tEnviar">Confira e envie</h2>
+  <div class="ajuda" style="margin:0">Vai para: <b id="paraQuem"></b></div>
+  <div class="previa" id="previaTexto"></div>
+  <div id="faltasChecklist" class="alerta oculto"></div>
+  <a class="btn" id="linkWhats" target="_blank" rel="noopener">Abrir WhatsApp e enviar</a>
+  <p class="ajuda">O WhatsApp abre com a mensagem pronta. É só apertar o botão de enviar.</p>
+</div>
+
+<div class="folha verdinha" id="folhaCheguei" role="dialog" aria-modal="true" aria-labelledby="tCheguei">
+  <button class="fechar" data-fechar aria-label="Fechar">×</button>
+  <h2 id="tCheguei">Cheguei bem</h2>
+  <div id="chegueiResumo" class="ajuda" style="margin:0 0 6px"></div>
+  <div id="chegueiNomeBox" class="oculto">
+    <label for="chegueiNome">Seu nome de colete</label>
+    <input type="text" id="chegueiNome" placeholder="Ex.: Grilo">
+  </div>
+  <label>Onde você chegou?</label>
+  <div class="opcoes" id="chegueiOnde">
+    <label><input type="radio" name="onde" value="destino" checked><span id="optDestino">No destino</span></label>
+    <label><input type="radio" name="onde" value="casa"><span id="optCasa">Em casa</span></label>
+  </div>
+  <div class="gap"></div>
+  <a class="btn verde" id="linkCheguei" target="_blank" rel="noopener">Enviar "Cheguei bem"</a>
+  <div class="gap"></div>
+  <a class="btn escuro peq" id="smsCheguei">📩 Sem internet? Mandar por SMS</a>
+</div>
+
+<div class="folha vermelha" id="folhaPane" role="dialog" aria-modal="true" aria-labelledby="tPane">
+  <button class="fechar" data-fechar aria-label="Fechar">×</button>
+  <h2 id="tPane">Pane / preciso de apoio</h2>
+  <div class="alerta"><b>Acidente ou alguém ferido? Ligue primeiro.</b> Depois avise o Operacional.</div>
+  <div class="fones">
+    <a href="tel:191"><b>191</b>PRF</a>
+    <a href="tel:192"><b>192</b>SAMU</a>
+    <a href="tel:193"><b>193</b>Bombeiros</a>
+  </div>
+  <div id="paneNomeBox" class="oculto">
+    <label for="paneNome">Seu nome de colete</label>
+    <input type="text" id="paneNome" placeholder="Ex.: Grilo">
+  </div>
+  <label>O que aconteceu?</label>
+  <div class="opcoes" id="paneMotivo">
+    <label><input type="radio" name="motivo" value="Pane mecânica" checked><span>Pane</span></label>
+    <label><input type="radio" name="motivo" value="Pneu furado"><span>Pneu</span></label>
+    <label><input type="radio" name="motivo" value="Sem combustível"><span>Combustível</span></label>
+    <label><input type="radio" name="motivo" value="Acidente"><span>Acidente</span></label>
+    <label><input type="radio" name="motivo" value="Outro"><span>Outro</span></label>
+  </div>
+  <label for="paneObs">Detalhes <span class="opc">(opcional)</span></label>
+  <input type="text" id="paneObs" placeholder="Ex.: km 120 da SP-340, sentido capital">
+  <div class="gps" id="gpsStatus">Pegando sua localização pelo GPS…</div>
+  <button type="button" class="btn escuro peq oculto" id="btnGpsDeNovo">Tentar o GPS de novo</button>
+  <div class="gap"></div>
+  <a class="btn vermelho" id="linkPane" target="_blank" rel="noopener">Pedir apoio no WhatsApp</a>
+  <div class="gap"></div>
+  <div class="sem-sinal">
+    <b>Sem internet?</b> O SMS passa só com sinal de ligação, onde o WhatsApp não funciona.
+    <a class="btn escuro peq" id="smsPane">📩 SMS ao Operacional</a>
+    <a class="btn escuro peq oculto" id="smsPaneContato">📩 SMS ao meu contato de emergência</a>
+    <span>No WhatsApp, a mensagem enviada sem sinal fica com um reloginho e sai sozinha quando o sinal voltar.</span>
+  </div>
+  <p class="ajuda" id="paneDica"></p>
+</div>
+
+<script src="leaflet.js"></script>
+<script>
+/* ============ CONFIGURACAO - unico lugar para trocar ============
+   numero: WhatsApp e SMS que recebem os avisos, so digitos, 55 + DDD + numero.
+   TESTE: (11) 98901-5339 (celular do Flavio). Depois dos testes, trocar pelo numero do Dorigatti.
+   Ao trocar, aumente tambem a VERSAO no arquivo sw.js para os celulares pegarem a mudanca. */
+var CONFIG = {
+  numero: '5511989015339',
+  nomeDestino: 'Operacional Regional',
+  urlApp: location.origin + location.pathname.replace(/index\.html$/, ''),
+  rota: (new URLSearchParams(location.search).get('r') || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 1800),
+  versao: '2.0'
+};
+</script>
+<script>
+(function(){
+'use strict';
+
+/* ================= Utilidades ================= */
+var $ = function(id){ return document.getElementById(id); };
+var DIAS = ['dom','seg','ter','qua','qui','sex','sáb'];
+function pad(n){ return (n<10?'0':'')+n; }
+function hojeISO(){ var d=new Date(); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+function agoraHM(){ var d=new Date(); return pad(d.getHours())+':'+pad(d.getMinutes()); }
+function fmtData(iso){
+  if(!iso) return '';
+  var p=iso.split('-'); var d=new Date(+p[0],+p[1]-1,+p[2]);
+  return DIAS[d.getDay()]+', '+p[2]+'/'+p[1]+'/'+p[0];
+}
+function fmtDataHora(iso,hm){ return fmtData(iso)+(hm?' às '+hm:''); }
+function quando(iso,hm){ var p=iso.split('-'), h=(hm||'00:00').split(':'); return new Date(+p[0],+p[1]-1,+p[2],+h[0],+h[1]).getTime(); }
+function fmtTel(v){
+  var d=String(v||'').replace(/\D/g,'');
+  if(d.indexOf('55')===0 && d.length>11) d=d.slice(2);
+  d=d.slice(0,11);
+  if(d.length<=2) return d.length?'('+d:'';
+  if(d.length<=6) return '('+d.slice(0,2)+') '+d.slice(2);
+  if(d.length<=10) return '('+d.slice(0,2)+') '+d.slice(2,6)+'-'+d.slice(6);
+  return '('+d.slice(0,2)+') '+d.slice(2,7)+'-'+d.slice(7);
+}
+function sleep(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
+function radio(nome){ var el=document.querySelector('input[name="'+nome+'"]:checked'); return el?el.value:''; }
+function setRadio(nome,valor){ var el=document.querySelector('input[name="'+nome+'"][value="'+valor+'"]'); if(el){ el.checked=true; el.dispatchEvent(new Event('change',{bubbles:true})); } }
+function waLink(texto){ return 'https://wa.me/'+CONFIG.numero+'?text='+encodeURIComponent(texto); }
+function horaAgora(){ var d=new Date(); return DIAS[d.getDay()]+', '+pad(d.getDate())+'/'+pad(d.getMonth()+1)+' às '+pad(d.getHours())+':'+pad(d.getMinutes()); }
+/* SMS: passa so com sinal de ligacao, sem internet. Texto sem acento cabe mais em cada SMS. */
+function smsLink(numero,texto){ return 'sms:+'+String(numero).replace(/\D/g,'')+'?&body='+encodeURIComponent(texto); }
+function semAcento(s){ return String(s).normalize('NFD').replace(/[̀-ͯ]/g,''); }
+function telInternacional(v){ var d=String(v||'').replace(/\D/g,''); if(d.length===10||d.length===11) d='55'+d; return d.length>=12?d:''; }
+function horaCurta(ts){ var d=ts?new Date(ts):new Date(); return pad(d.getHours())+':'+pad(d.getMinutes())+' '+pad(d.getDate())+'/'+pad(d.getMonth()+1); }
+var temMapa = (typeof L !== 'undefined');
+
+/* Guardar no proprio celular (nunca em servidor) */
+var Mem = {
+  ler: function(k){ try{ var v=localStorage.getItem(k); return v?JSON.parse(v):null; }catch(e){ return null; } },
+  gravar: function(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} },
+  apagar: function(k){ try{ localStorage.removeItem(k); }catch(e){} }
+};
+
+/* ================= Codificacao da rota no link ================= */
+function zz(n){ return n<0 ? (-n*2-1) : n*2; }
+function unzz(v){ return v%2 ? -(v+1)/2 : v/2; }
+function codificar(pts){
+  var b=[], pl=0, pg=0;
+  pts.forEach(function(p){
+    var la=Math.round(p.lat*1e5), lg=Math.round(p.lng*1e5);
+    [zz(la-pl), zz(lg-pg)].forEach(function(v){ while(v>=128){ b.push((v%128)+128); v=Math.floor(v/128);} b.push(v); });
+    pl=la; pg=lg;
+  });
+  var s=''; b.forEach(function(x){ s+=String.fromCharCode(x); });
+  return 'a'+btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+function decodificar(cod){
+  try{
+    if(!cod || cod.charAt(0)!=='a') return [];
+    var s=cod.slice(1).replace(/-/g,'+').replace(/_/g,'/'); while(s.length%4) s+='=';
+    var bin=atob(s), nums=[], v=0, mult=1;
+    for(var i=0;i<bin.length;i++){
+      var c=bin.charCodeAt(i);
+      if(c>=128){ v+=(c-128)*mult; mult*=128; } else { v+=c*mult; nums.push(unzz(v)); v=0; mult=1; }
+    }
+    var pts=[], la=0, lg=0;
+    for(var j=0;j+1<nums.length;j+=2){
+      la+=nums[j]; lg+=nums[j+1];
+      var p={lat:la/1e5,lng:lg/1e5};
+      if(p.lat<-60||p.lat>15||p.lng<-90||p.lng>-25) return [];
+      pts.push(p);
+    }
+    return pts.slice(0,30);
+  }catch(e){ return []; }
+}
+
+/* ================= Servicos gratuitos de mapa ================= */
+var ultimaBusca = 0;
+var cacheGeo = {};
+async function geocodificar(texto){
+  var q=texto.trim(); if(!q) return null;
+  if(cacheGeo[q.toLowerCase()]) return cacheGeo[q.toLowerCase()];
+  var espera = 1100-(Date.now()-ultimaBusca); if(espera>0) await sleep(espera);
+  ultimaBusca = Date.now();
+  var url='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=br,uy,ar,py&accept-language=pt-BR'
+    +'&viewbox=-48.6,-20.6,-44.8,-23.9&bounded=0&q='+encodeURIComponent(q);
+  var r=await fetch(url,{headers:{'Accept':'application/json'}});
+  if(!r.ok) throw new Error('busca '+r.status);
+  var j=await r.json();
+  if(!j.length) return null;
+  var nome=(j[0].display_name||q).split(',').slice(0,3).join(',');
+  var res={lat:+j[0].lat,lng:+j[0].lon,nome:nome};
+  cacheGeo[q.toLowerCase()]=res;
+  return res;
+}
+var SERVIDORES_ROTA=[
+  'https://routing.openstreetmap.de/routed-car/route/v1/driving/',
+  'https://router.project-osrm.org/route/v1/driving/'
+];
+async function calcularRota(pts){
+  var coords=pts.map(function(p){ return p.lng.toFixed(5)+','+p.lat.toFixed(5); }).join(';');
+  var erro;
+  for(var i=0;i<SERVIDORES_ROTA.length;i++){
+    try{
+      var r=await fetch(SERVIDORES_ROTA[i]+coords+'?overview=full&geometries=geojson&steps=false');
+      if(!r.ok) throw new Error('rota '+r.status);
+      var j=await r.json();
+      if(j.code!=='Ok'||!j.routes||!j.routes.length) throw new Error(j.code||'sem rota');
+      var rt=j.routes[0];
+      return { linha: rt.geometry.coordinates.map(function(c){ return [c[1],c[0]]; }), km: rt.distance/1000, min: rt.duration/60 };
+    }catch(e){ erro=e; }
+  }
+  throw erro||new Error('sem rota');
+}
+function fmtDuracao(min){ var h=Math.floor(min/60), m=Math.round(min%60); if(m===60){h++;m=0;} return h? h+'h'+pad(m) : m+' min'; }
+
+/* ================= Mapa ================= */
+function criarMapa(id){
+  var m=L.map(id,{zoomControl:true,attributionControl:true}).setView([-22.6,-46.7],9);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(m);
+  return m;
+}
+function pino(rotulo,tipo){
+  return L.divIcon({className:'',html:'<div class="pino '+(tipo||'')+'"><b>'+rotulo+'</b></div>',iconSize:[30,30],iconAnchor:[15,30],popupAnchor:[0,-28]});
+}
+function linkGoogle(pts){
+  if(pts.length<2) return '';
+  var f=function(p){ return p.lat.toFixed(5)+','+p.lng.toFixed(5); };
+  var meio=pts.slice(1,-1), esc=meio;
+  if(meio.length>3){ esc=[]; for(var k=1;k<=3;k++){ esc.push(meio[Math.round(k*(meio.length+1)/4)-1]); } }
+  var u='https://www.google.com/maps/dir/?api=1&origin='+f(pts[0])+'&destination='+f(pts[pts.length-1])+'&travelmode=driving';
+  if(esc.length) u+='&waypoints='+esc.map(f).join('%7C');
+  return u;
+}
+
+/* ---------- Mapa da ficha ---------- */
+var mapa=null, camadaPontos=null, camadaLinha=null;
+var rota={pts:[],linha:null,km:0,min:0,fonte:'',desatualizada:false};
+var modoManual=false, idCalculo=0, temporizador=null;
+
+function semMapa(id){ var el=$(id); if(el){ el.style.cssText+='display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;color:#333;font-weight:600'; el.textContent='O mapa não carregou (internet fraca). O resto do app funciona normalmente.'; } }
+function iniciarMapaFicha(){
+  if(mapa) return true;
+  if(!temMapa){ semMapa('mapa'); return false; }
+  mapa=criarMapa('mapa');
+  camadaPontos=L.layerGroup().addTo(mapa);
+  camadaLinha=L.layerGroup().addTo(mapa);
+  mapa.on('click',function(e){
+    if(!modoManual) return;
+    inserirPonto({lat:e.latlng.lat,lng:e.latlng.lng});
+  });
+  return true;
+}
+function distancia(a,b){ var dx=(a.lng-b.lng)*Math.cos((a.lat+b.lat)*Math.PI/360), dy=a.lat-b.lat; return Math.sqrt(dx*dx+dy*dy); }
+function inserirPonto(p){
+  var pts=rota.pts;
+  if(pts.length<2){ pts.push(p); }
+  else{
+    var melhor=1, custo=Infinity;
+    for(var i=0;i<pts.length-1;i++){
+      var c=distancia(pts[i],p)+distancia(p,pts[i+1])-distancia(pts[i],pts[i+1]);
+      if(c<custo){ custo=c; melhor=i+1; }
+    }
+    pts.splice(melhor,0,p);
+  }
+  if(pts.length>25){ pts.splice(pts.length-2,1); avisar('Limite de 25 pontos na rota.'); }
+  rota.fonte='manual'; rota.ultimoInserido=p;
+  desenharPontos(); agendarCalculo();
+}
+function rotulo(i,n){ return i===0?'S':(i===n-1?'D':String(i)); }
+function desenharPontos(){
+  if(!camadaPontos) return;
+  camadaPontos.clearLayers();
+  var n=rota.pts.length;
+  rota.pts.forEach(function(p,i){
+    var tipo = i===0?'s':(i===n-1 && n>1?'d':'');
+    var mk=L.marker([p.lat,p.lng],{icon:pino(n===1?'S':rotulo(i,n),tipo),draggable:modoManual});
+    var caixa=document.createElement('div');
+    var titulo = i===0?'Saída':(i===n-1?'Destino':'Passa por aqui');
+    caixa.innerHTML='<b>'+titulo+'</b>'+(p.nome?'<br>'+escapar(p.nome):'');
+    if(modoManual){
+      var bt=document.createElement('button'); bt.type='button'; bt.textContent='Remover ponto';
+      bt.onclick=function(){ rota.pts.splice(i,1); rota.fonte='manual'; mapa.closePopup(); desenharPontos(); agendarCalculo(); };
+      caixa.appendChild(document.createElement('br')); caixa.appendChild(bt);
+    }
+    mk.bindPopup(caixa);
+    mk.on('dragend',function(ev){ var ll=ev.target.getLatLng(); rota.pts[i]={lat:ll.lat,lng:ll.lng}; rota.fonte='manual'; desenharPontos(); agendarCalculo(); });
+    camadaPontos.addLayer(mk);
+  });
+}
+function desenharLinha(linha){
+  if(!camadaLinha) return;
+  camadaLinha.clearLayers();
+  if(!linha) return;
+  L.polyline(linha,{color:'#111',weight:9,opacity:.75}).addTo(camadaLinha);
+  L.polyline(linha,{color:'#f5c400',weight:5,opacity:1}).addTo(camadaLinha);
+}
+function agendarCalculo(){ clearTimeout(temporizador); temporizador=setTimeout(recalcular,450); }
+async function recalcular(){
+  var meu=++idCalculo;
+  atualizarBotoesRota();
+  if(rota.pts.length<2){ rota.linha=null; rota.km=0; rota.min=0; desenharLinha(null); $('infoRota').textContent= rota.pts.length? 'Toque no mapa para marcar o destino.':''; return; }
+  $('infoRota').textContent='Calculando a rota…';
+  try{
+    var r=await calcularRota(rota.pts);
+    if(meu!==idCalculo) return;
+    rota.linha=r.linha; rota.km=r.km; rota.min=r.min;
+    desenharLinha(r.linha);
+    $('infoRota').textContent='Ida: '+Math.round(r.km)+' km · cerca de '+fmtDuracao(r.min)+' (estimativa de carro)';
+    esconderAviso();
+  }catch(e){
+    if(meu!==idCalculo) return;
+    rota.linha=rota.pts.map(function(p){return [p.lat,p.lng];}); rota.km=0; rota.min=0;
+    desenharLinha(rota.linha);
+    $('infoRota').textContent='';
+    avisar('O serviço de rotas não respondeu agora. Os pontos foram ligados em linha reta; o link do Google Maps continua funcionando.');
+  }
+  atualizarBotoesRota();
+}
+function enquadrar(){
+  if(!mapa) return;
+  var ll = rota.linha && rota.linha.length ? rota.linha : rota.pts.map(function(p){return [p.lat,p.lng];});
+  if(ll.length===1) mapa.setView(ll[0],12);
+  else if(ll.length>1) mapa.fitBounds(L.latLngBounds(ll),{padding:[30,30]});
+}
+function atualizarBotoesRota(){
+  var g=linkGoogle(rota.pts), a=$('gmapsRota');
+  if(g){ a.href=g; a.classList.remove('off'); } else { a.removeAttribute('href'); a.classList.add('off'); }
+}
+function avisar(t){ var a=$('avisoRota'); a.textContent=t; a.classList.remove('oculto'); }
+function esconderAviso(){ $('avisoRota').classList.add('oculto'); }
+function escapar(s){ return String(s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+
+async function tracarAutomatica(){
+  if(!navigator.onLine){ avisar('Sem internet agora para traçar a rota. Preencha as cidades e as paradas: o Operacional recebe a viagem do mesmo jeito, e o WhatsApp envia quando o sinal voltar.'); return; }
+  if(!iniciarMapaFicha()){ avisar('Sem o mapa não dá para traçar a rota agora. Preencha as cidades e as paradas: o Operacional recebe a viagem do mesmo jeito.'); return; }
+  var campos=[{el:$('origem'),info:'achado-origem'}];
+  paradasInputs().forEach(function(inp){ campos.push({el:inp,info:null}); });
+  campos.push({el:$('destino'),info:'achado-destino'});
+  if(!$('origem').value.trim()||!$('destino').value.trim()){
+    avisar('Preencha a cidade de saída e o destino (item 1/4) para traçar a rota. Ou use "Desenhar no mapa".');
+    if(!$('origem').value.trim()) marcarErro($('origem')); if(!$('destino').value.trim()) marcarErro($('destino'));
+    return;
+  }
+  var bt=$('btnRotaAuto'); bt.disabled=true; bt.textContent='Procurando…';
+  esconderAviso(); $('infoRota').textContent='Procurando as cidades no mapa…';
+  var pts=[], faltou=[];
+  for(var i=0;i<campos.length;i++){
+    var c=campos[i], t=c.el.value.trim();
+    if(!t) continue;
+    try{
+      var g=await geocodificar(t);
+      if(g){ pts.push({lat:g.lat,lng:g.lng,nome:g.nome}); if(c.info){ $(c.info).textContent='✓ '+g.nome; $(c.info).className='achado'; } }
+      else { faltou.push(t); if(c.info){ $(c.info).textContent='Não achei esta cidade. Escreva cidade e UF, ex.: Socorro SP'; $(c.info).className='achado ruim'; } }
+    }catch(e){ faltou.push(t); }
+  }
+  bt.disabled=false; bt.textContent='Traçar rota';
+  if(faltou.length){
+    $('infoRota').textContent='';
+    avisar('Não consegui achar: '+faltou.join(', ')+'. Confira a grafia (cidade e UF) ou marque os pontos com "Desenhar no mapa".');
+    if(pts.length<2) return;
+  }
+  rota.pts=pts; rota.fonte='auto'; rota.desatualizada=false;
+  desenharPontos();
+  await recalcular();
+  enquadrar();
+}
+function alternarManual(){
+  if(!iniciarMapaFicha()){ avisar('Sem o mapa não dá para desenhar a rota agora.'); return; }
+  modoManual=!modoManual;
+  $('btnManual').textContent= modoManual?'Concluir desenho':'Desenhar no mapa';
+  $('btnManual').classList.toggle('escuro',!modoManual);
+  $('ajudaManual').classList.toggle('oculto',!modoManual);
+  desenharPontos();
+  if(!modoManual && rota.pts.length) enquadrar();
+}
+function desfazer(){
+  if(!rota.pts.length) return;
+  var i = rota.ultimoInserido ? rota.pts.indexOf(rota.ultimoInserido) : -1;
+  if(i<0) i = rota.pts.length>2 ? rota.pts.length-2 : rota.pts.length-1;
+  rota.pts.splice(i,1); rota.ultimoInserido=null; rota.fonte='manual';
+  desenharPontos(); agendarCalculo();
+}
+function limparRota(){
+  rota={pts:[],linha:null,km:0,min:0,fonte:'',desatualizada:false};
+  desenharPontos(); desenharLinha(null); $('infoRota').textContent=''; esconderAviso(); atualizarBotoesRota();
+}
+
+/* ---------- Paradas ---------- */
+function paradasInputs(){ return Array.prototype.slice.call(document.querySelectorAll('#paradas input')); }
+function addParada(valor){
+  var box=document.createElement('div'); box.className='parada';
+  var inp=document.createElement('input'); inp.type='text'; inp.placeholder='Cidade ou local da parada'; inp.value=valor||'';
+  inp.addEventListener('input',marcarRotaVelha);
+  var x=document.createElement('button'); x.type='button'; x.className='x'; x.setAttribute('aria-label','Remover parada'); x.textContent='×';
+  x.onclick=function(){ box.remove(); marcarRotaVelha(); };
+  box.appendChild(inp); box.appendChild(x); $('paradas').appendChild(box);
+  if(!valor) inp.focus();
+}
+function marcarRotaVelha(){
+  if(rota.fonte==='auto' && rota.pts.length){ rota.desatualizada=true; avisar('Você mudou cidades da viagem. Toque em "Traçar rota" de novo para atualizar o mapa.'); }
+}
+
+/* ================= Validacao e mensagem ================= */
+function marcarErro(el){ el.classList.add('campo-erro'); }
+function limparErros(){ document.querySelectorAll('.campo-erro').forEach(function(e){ e.classList.remove('campo-erro'); }); }
+function divisaoTexto(){
+  var v=$('divisao').value;
+  if(v==='__regional') return 'Cargo regional';
+  if(v==='__outra') return $('divisaoOutra').value.trim();
+  return v;
+}
+function veiculoTexto(){ var v=radio('veiculo'); return v==='Outro' ? ($('veiculoOutro').value.trim()||'Outro') : v; }
+function acompTexto(){ var v=radio('acomp'), q=$('acompQuem').value.trim(); return v==='Sozinho'?'Vai sozinho':(v+(q?': '+q:'')); }
+function checklist(){
+  var ok=[], falta=[];
+  document.querySelectorAll('#checklist input').forEach(function(c){ (c.checked?ok:falta).push(c.value); });
+  return {ok:ok,falta:falta};
+}
+function validar(){
+  limparErros();
+  var obrig=['nome','divisao','regional','origem','destino','saidaData','saidaHora','retornoData','retornoHora','contatoNome','contatoTel'];
+  var erros=[];
+  obrig.forEach(function(id){ if(!$(id).value.trim()){ erros.push($(id)); } });
+  if($('divisao').value==='__outra' && !$('divisaoOutra').value.trim()) erros.push($('divisaoOutra'));
+  if(radio('veiculo')==='Outro' && !$('veiculoOutro').value.trim()) erros.push($('veiculoOutro'));
+  var tel=$('contatoTel').value.replace(/\D/g,'');
+  if(tel && tel.length<10) erros.push($('contatoTel'));
+  var msg='';
+  if(!erros.length && quando($('retornoData').value,$('retornoHora').value) <= quando($('saidaData').value,$('saidaHora').value)){
+    erros.push($('retornoData')); erros.push($('retornoHora')); msg='A previsão de retorno precisa ser depois da saída.';
+  }
+  erros.forEach(marcarErro);
+  if(erros.length){
+    erros[0].scrollIntoView({behavior:'smooth',block:'center'});
+    setTimeout(function(){ try{ erros[0].focus({preventScroll:true}); }catch(e){} },400);
+    toast(msg || 'Faltou preencher o que está marcado em vermelho.');
+    return false;
+  }
+  return true;
+}
+function montarMensagem(){
+  var paradas=paradasInputs().map(function(i){return i.value.trim();}).filter(Boolean);
+  var ck=checklist();
+  var L1=[];
+  L1.push('🛣️ *INFORME DE TRAJETO*');
+  L1.push('Insanos MC · Regional '+$('regional').value.trim());
+  L1.push('');
+  L1.push('*1. QUEM VAI E PARA ONDE*');
+  L1.push('👤 Nome de colete: *'+$('nome').value.trim()+'*');
+  L1.push('🏴 Divisão: '+divisaoTexto());
+  L1.push('🗺️ Regional: '+$('regional').value.trim());
+  L1.push('📍 Saindo de: '+$('origem').value.trim());
+  L1.push('🏁 Destino: '+$('destino').value.trim());
+  L1.push('');
+  L1.push('*2. QUANDO E POR ONDE*');
+  L1.push('🛑 Paradas: '+(paradas.length?paradas.join(' → '):'sem paradas previstas'));
+  L1.push('🕖 Saída: '+fmtDataHora($('saidaData').value,$('saidaHora').value));
+  L1.push('🔙 Previsão de retorno: '+fmtDataHora($('retornoData').value,$('retornoHora').value));
+  if(rota.pts.length>1 && rota.km>0) L1.push('📏 Ida: cerca de '+Math.round(rota.km)+' km');
+  L1.push('');
+  L1.push('*3. CONTATO DE EMERGÊNCIA*');
+  var par=$('contatoParentesco').value.trim();
+  L1.push('🆘 '+$('contatoNome').value.trim()+(par?' ('+par+')':'')+' · '+fmtTel($('contatoTel').value));
+  L1.push('');
+  L1.push('*4. COMO VAI*');
+  var mod=$('modelo').value.trim();
+  L1.push('🏍️ Veículo: '+veiculoTexto()+(mod?' · '+mod:''));
+  L1.push('👥 '+acompTexto());
+  L1.push('📲 Aviso de chegada: '+radio('aviso'));
+  L1.push('');
+  if(!ck.falta.length) L1.push('✅ Checklist antes de sair: completo');
+  else L1.push('⚠️ Checklist antes de sair: faltou '+ck.falta.join(', ').toLowerCase());
+  if(rota.pts.length>1){
+    L1.push('');
+    L1.push('🗺️ *Rota no Google Maps:*');
+    L1.push(linkGoogle(rota.pts));
+    if(CONFIG.urlApp){
+      L1.push('');
+      L1.push('🧭 *Rota completa no app:*');
+      L1.push(CONFIG.urlApp+'?r='+codificar(rota.pts));
+    }
+  }
+  L1.push('');
+  L1.push('_Informou. Rodou. Protegido._');
+  return L1.join('\n');
+}
+
+/* ================= Folhas ================= */
+var folhaAberta=null;
+function abrir(id){ fechar(); folhaAberta=$(id); $('fundo').style.display='block'; folhaAberta.style.display='block'; }
+function fechar(){ if(folhaAberta){ folhaAberta.style.display='none'; } $('fundo').style.display='none'; folhaAberta=null; }
+function toast(t){
+  var d=document.createElement('div');
+  d.textContent=t;
+  d.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#f5c400;color:#111;font-weight:700;padding:12px 16px;border-radius:10px;z-index:3000;max-width:90%;text-align:center;box-shadow:0 4px 18px rgba(0,0,0,.5)';
+  document.body.appendChild(d); setTimeout(function(){ d.remove(); },3500);
+}
+
+function abrirEnvio(){
+  if(!validar()) return;
+  var texto=montarMensagem();
+  $('previaTexto').textContent=texto;
+  $('paraQuem').textContent=CONFIG.nomeDestino+' · '+fmtTel(CONFIG.numero);
+  var ck=checklist();
+  if(ck.falta.length){ $('faltasChecklist').innerHTML='<b>Checklist incompleto:</b> '+escapar(ck.falta.join(', '))+'. A mensagem vai avisar o Operacional. Se der, confira antes de sair.'; $('faltasChecklist').classList.remove('oculto'); }
+  else $('faltasChecklist').classList.add('oculto');
+  $('linkWhats').href=waLink(texto);
+  abrir('folhaEnviar');
+}
+function aoEnviar(){
+  guardarPerfil();
+  Mem.gravar('mt_ultima',{
+    nome:$('nome').value.trim(), divisao:divisaoTexto(), regional:$('regional').value.trim(),
+    origem:$('origem').value.trim(), destino:$('destino').value.trim(),
+    saida:fmtDataHora($('saidaData').value,$('saidaHora').value),
+    retorno:fmtDataHora($('retornoData').value,$('retornoHora').value),
+    retornoTs:quando($('retornoData').value,$('retornoHora').value),
+    rota:rota.pts.length>1?codificar(rota.pts):'', enviadoEm:Date.now()
+  });
+  mostrarViagemAtual();
+  setTimeout(fechar,600);
+}
+
+/* --- CHEGUEI --- */
+function abrirCheguei(){
+  var u=Mem.ler('mt_ultima'), p=Mem.ler('mt_perfil')||{};
+  if(u){
+    $('chegueiResumo').textContent='Última viagem informada: '+u.origem+' → '+u.destino+' (saída '+u.saida+').';
+    $('optDestino').textContent='No destino: '+u.destino; $('optCasa').textContent='Em casa: '+u.origem;
+    $('chegueiNomeBox').classList.add('oculto');
+  }else{
+    $('chegueiResumo').textContent='Nenhuma viagem informada neste celular. Dá para avisar mesmo assim.';
+    $('optDestino').textContent='No destino'; $('optCasa').textContent='Em casa';
+    $('chegueiNomeBox').classList.remove('oculto');
+    $('chegueiNome').value=p.nome||$('nome').value||'';
+  }
+  montarCheguei();
+  abrir('folhaCheguei');
+}
+function montarCheguei(){
+  var u=Mem.ler('mt_ultima'), onde=radio('onde');
+  var nome = u? u.nome : ($('chegueiNome').value.trim()||'(sem nome)');
+  var div = u? u.divisao : divisaoTexto();
+  var reg = u? u.regional : $('regional').value.trim();
+  var lugar = onde==='casa' ? ('em casa'+(u&&u.origem?' ('+u.origem+')':'')) : ('ao destino'+(u&&u.destino?' ('+u.destino+')':''));
+  var t=['✅ *CHEGUEI BEM*',
+    '👤 *'+nome+'*'+(div?' · '+div:'')+(reg?' · Regional '+reg:''),
+    '📍 Cheguei '+lugar,
+    '🕒 '+horaAgora(),
+    '',
+    '_Informou. Rodou. Protegido._'].join('\n');
+  $('linkCheguei').href=waLink(t);
+  var s=['INSANOS MC - CHEGUEI BEM', nome+(div?' ('+div+')':''), 'Cheguei '+lugar, horaCurta()].join('\n');
+  $('smsCheguei').href=smsLink(CONFIG.numero, semAcento(s));
+}
+
+/* --- PANE --- */
+var gps=null;
+function abrirPane(){
+  var u=Mem.ler('mt_ultima'), p=Mem.ler('mt_perfil')||{};
+  var temNome = (u&&u.nome)||p.nome||$('nome').value.trim();
+  $('paneNomeBox').classList.toggle('oculto',!!temNome);
+  if(!temNome) $('paneNome').value='';
+  abrir('folhaPane');
+  pegarGps();
+  montarPane();
+}
+/* GPS: funciona sem internet (o chip conversa com os satelites).
+   1o pedido: posicao rapida (pode ser de ate 5 min atras). 2o: posicao precisa, ate 1 min sem internet. */
+var idGps=0;
+function pegarGps(){
+  var meu=++idGps, respostas=0, achou=false;
+  var st=$('gpsStatus'); $('btnGpsDeNovo').classList.add('oculto');
+  if(!navigator.geolocation){ gpsFalhou(); return; }
+  if(!gps){ st.className='gps'; st.textContent='Procurando sua posição pelo GPS… Sem internet pode levar até 1 minuto: fique em céu aberto. Você já pode enviar; a mensagem se atualiza quando o GPS achar.'; }
+  function aceitar(pos,precisa){
+    if(meu!==idGps) return;
+    achou=true;
+    var nova={lat:pos.coords.latitude,lng:pos.coords.longitude,prec:Math.round(pos.coords.accuracy||0),ts:pos.timestamp||Date.now(),precisa:precisa};
+    if(gps && gps.precisa && !precisa) return;
+    gps=nova;
+    var idade = Date.now()-gps.ts > 120000 ? ' (posição de '+horaCurta(gps.ts).split(' ')[0]+')' : '';
+    st.className='gps ok';
+    st.textContent='📍 Localização pega pelo GPS (precisão de ~'+gps.prec+' m)'+idade+'. Ela vai na mensagem e no SMS.'+(precisa?'':' Refinando…');
+    $('btnGpsDeNovo').classList.add('oculto');
+    montarPane();
+  }
+  function falha(){ if(meu!==idGps) return; respostas++; if(respostas>=2 && !achou) gpsFalhou(); }
+  try{
+    navigator.geolocation.getCurrentPosition(function(p){ respostas++; aceitar(p,false); },falha,{enableHighAccuracy:false,timeout:8000,maximumAge:300000});
+    navigator.geolocation.getCurrentPosition(function(p){ respostas++; aceitar(p,true); },falha,{enableHighAccuracy:true,timeout:60000,maximumAge:0});
+  }catch(e){ gpsFalhou(); }
+}
+function gpsFalhou(){
+  gps=null;
+  var st=$('gpsStatus'); st.className='gps ruim';
+  st.innerHTML='Não consegui pegar a localização por aqui. Confira se a <b>Localização</b> do celular está ligada e toque em "Tentar o GPS de novo". Ou, <b>logo depois de mandar o pedido</b>, no WhatsApp toque no <b>clipe 📎</b> (ou no <b>+</b>) → <b>Localização</b> → <b>Enviar localização atual</b>.';
+  $('btnGpsDeNovo').classList.remove('oculto');
+  montarPane();
+}
+function montarPane(){
+  var u=Mem.ler('mt_ultima'), p=Mem.ler('mt_perfil')||{};
+  var nome=(u&&u.nome)||p.nome||$('nome').value.trim()||$('paneNome').value.trim()||'(sem nome)';
+  var div=(u&&u.divisao)||p.divisaoTexto||divisaoTexto();
+  var motivo=radio('motivo'), obs=$('paneObs').value.trim();
+  var t=['🚨 *PANE / PRECISO DE APOIO*',
+    '👤 *'+nome+'*'+(div?' · '+div:''),
+    '⚠️ '+motivo+(obs?': '+obs:'')];
+  if(gps) t.push('📍 Estou aqui: https://maps.google.com/?q='+gps.lat.toFixed(6)+','+gps.lng.toFixed(6)+' (GPS, ~'+gps.prec+' m)');
+  else t.push('📍 Localização: vou mandar em seguida pelo WhatsApp');
+  if(u) t.push('🛣️ Viagem: '+u.origem+' → '+u.destino);
+  t.push('🕒 '+horaAgora());
+  if(motivo==='Acidente') t.push('‼️ Se houver ferido: SAMU 192 · Bombeiros 193 · PRF 191');
+  $('linkPane').href=waLink(t.join('\n'));
+
+  var s=['INSANOS MC - PANE/APOIO', nome+(div?' ('+div+')':''), motivo+(obs?': '+obs:'')];
+  if(gps){
+    var ll=gps.lat.toFixed(5)+','+gps.lng.toFixed(5);
+    s.push('Local: '+ll+' (GPS ~'+gps.prec+'m'+(Date.now()-gps.ts>120000?', de '+horaCurta(gps.ts).split(' ')[0]:'')+')');
+    s.push('https://maps.google.com/?q='+ll);
+  } else s.push('Local: GPS ainda sem sinal');
+  if(u) s.push('Viagem: '+u.origem+' > '+u.destino);
+  s.push(horaCurta());
+  var sms=semAcento(s.join('\n'));
+  $('smsPane').href=smsLink(CONFIG.numero, sms);
+  var tc=telInternacional(p.contatoTel||$('contatoTel').value);
+  if(tc){ $('smsPaneContato').href=smsLink(tc, sms); $('smsPaneContato').classList.remove('oculto'); }
+  else $('smsPaneContato').classList.add('oculto');
+}
+
+/* ================= Perfil salvo no celular ================= */
+var CAMPOS_PERFIL=['nome','divisao','divisaoOutra','regional','origem','contatoNome','contatoParentesco','contatoTel','modelo'];
+function guardarPerfil(){
+  if(!$('lembrar').checked){ Mem.apagar('mt_perfil'); return; }
+  var p={veiculo:radio('veiculo'),veiculoOutro:$('veiculoOutro').value.trim(),divisaoTexto:divisaoTexto()};
+  CAMPOS_PERFIL.forEach(function(id){ p[id]=$(id).value; });
+  Mem.gravar('mt_perfil',p);
+}
+function carregarPerfil(){
+  var p=Mem.ler('mt_perfil'); if(!p) return;
+  CAMPOS_PERFIL.forEach(function(id){ if(p[id]!=null && p[id]!=='') $(id).value=p[id]; });
+  if(p.veiculo) setRadio('veiculo',p.veiculo);
+  if(p.veiculoOutro) $('veiculoOutro').value=p.veiculoOutro;
+  $('divisao').dispatchEvent(new Event('change'));
+}
+function mostrarViagemAtual(){
+  var u=Mem.ler('mt_ultima'), el=$('viagemAtual');
+  if(u && u.retornoTs && Date.now()-u.retornoTs < 3*24*3600*1000){ el.textContent='Viagem informada: '+u.origem+' → '+u.destino+' · retorno previsto '+u.retorno; }
+  else el.textContent='';
+}
+
+/* ================= Tela de quem recebe ================= */
+function mostrarRecebido(pts){
+  $('telaRecebido').classList.remove('oculto');
+  $('telaFicha').classList.add('oculto');
+  $('gmapsRecebido').href=linkGoogle(pts);
+  if(!temMapa){ semMapa('mapaRecebido'); $('infoRecebido').textContent='Use o botão do Google Maps para ver a rota.'; return; }
+  var m=criarMapa('mapaRecebido');
+  var n=pts.length, ll=pts.map(function(p){return [p.lat,p.lng];});
+  pts.forEach(function(p,i){ L.marker([p.lat,p.lng],{icon:pino(rotulo(i,n),i===0?'s':(i===n-1?'d':''))}).addTo(m); });
+  m.fitBounds(L.latLngBounds(ll),{padding:[30,30]});
+  $('gmapsRecebido').href=linkGoogle(pts);
+  $('infoRecebido').textContent='Calculando a rota…';
+  calcularRota(pts).then(function(r){
+    L.polyline(r.linha,{color:'#111',weight:9,opacity:.75}).addTo(m);
+    L.polyline(r.linha,{color:'#f5c400',weight:5}).addTo(m);
+    m.fitBounds(L.latLngBounds(r.linha),{padding:[30,30]});
+    $('infoRecebido').textContent='Ida: '+Math.round(r.km)+' km · cerca de '+fmtDuracao(r.min)+' (estimativa de carro) · '+n+' pontos';
+  }).catch(function(){
+    L.polyline(ll,{color:'#f5c400',weight:4,dashArray:'8 8'}).addTo(m);
+    $('infoRecebido').textContent='Serviço de rotas fora do ar agora: pontos ligados em linha reta. Use o Google Maps.';
+  });
+}
+
+/* ================= Ligacoes ================= */
+function iniciar(){
+  $('saidaData').value=hojeISO();
+  var d=new Date(Date.now()+30*60000); d.setMinutes(Math.ceil(d.getMinutes()/15)*15,0,0);
+  $('saidaHora').value=pad(d.getHours())+':'+pad(d.getMinutes());
+
+  $('divisao').addEventListener('change',function(){ $('divisaoOutra').classList.toggle('oculto',this.value!=='__outra'); });
+  document.querySelectorAll('input[name="veiculo"]').forEach(function(r){ r.addEventListener('change',function(){ $('veiculoOutro').classList.toggle('oculto',radio('veiculo')!=='Outro'); }); });
+  document.querySelectorAll('input[name="acomp"]').forEach(function(r){ r.addEventListener('change',function(){ $('acompQuem').classList.toggle('oculto',radio('acomp')==='Sozinho'); }); });
+  $('contatoTel').addEventListener('input',function(){ var p=this.selectionStart===this.value.length; this.value=fmtTel(this.value); if(p) this.selectionStart=this.selectionEnd=this.value.length; });
+  ['origem','destino'].forEach(function(id){ $(id).addEventListener('input',function(){ $('achado-'+id).textContent=''; marcarRotaVelha(); }); });
+  document.querySelectorAll('#ficha input, #ficha select').forEach(function(el){ el.addEventListener('input',function(){ el.classList.remove('campo-erro'); }); el.addEventListener('change',function(){ el.classList.remove('campo-erro'); }); });
+  $('saidaData').addEventListener('change',function(){ if(!$('retornoData').value) $('retornoData').value=this.value; });
+  document.querySelectorAll('#checklist input').forEach(function(c){ c.addEventListener('change',function(){ c.parentNode.classList.toggle('ok',c.checked); }); });
+
+  $('btnAddParada').onclick=function(){ addParada(''); };
+  $('btnRotaAuto').onclick=tracarAutomatica;
+  $('btnManual').onclick=alternarManual;
+  $('btnDesfazer').onclick=desfazer;
+  $('btnLimpar').onclick=limparRota;
+  $('btnEnviar').onclick=abrirEnvio;
+  $('linkWhats').addEventListener('click',aoEnviar);
+  $('btnCheguei').onclick=abrirCheguei;
+  $('btnPane').onclick=abrirPane;
+  $('btnGpsDeNovo').onclick=pegarGps;
+  $('chegueiNome').addEventListener('input',montarCheguei);
+  document.querySelectorAll('input[name="onde"]').forEach(function(r){ r.addEventListener('change',montarCheguei); });
+  document.querySelectorAll('input[name="motivo"]').forEach(function(r){ r.addEventListener('change',montarPane); });
+  $('paneObs').addEventListener('input',montarPane);
+  $('paneNome').addEventListener('input',montarPane);
+  $('fundo').onclick=fechar;
+  document.querySelectorAll('[data-fechar]').forEach(function(b){ b.onclick=fechar; });
+  $('btnApagar').onclick=function(){ Mem.apagar('mt_perfil'); Mem.apagar('mt_ultima'); mostrarViagemAtual(); toast('Pronto: nada mais fica guardado neste celular.'); };
+  $('btnIrFicha').onclick=function(){ $('telaRecebido').classList.add('oculto'); $('telaFicha').classList.remove('oculto'); if(iniciarMapaFicha()) setTimeout(function(){ mapa.invalidateSize(); },50); };
+
+  carregarPerfil();
+  mostrarViagemAtual();
+
+  var recebido = decodificar(CONFIG.rota);
+  if(recebido.length>=2) mostrarRecebido(recebido);
+  else iniciarMapaFicha();
+}
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',iniciar); else iniciar();
+
+/* ================= Instalar no celular e modo sem internet ================= */
+var pedidoInstalar=null;
+function instalado(){ return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone===true; }
+function iniciarInstalar(){
+  var card=$('cardInstalar');
+  if(instalado() || Mem.ler('mt_instalar_fechado')) return;
+  var ua=navigator.userAgent||'', ios=/iphone|ipad|ipod/i.test(ua);
+  card.classList.remove('oculto');
+  if(ios){ $('btnInstalar').classList.add('oculto'); $('instalarComo').innerHTML='No iPhone, abra este link no <b>Safari</b>, toque em <b>Compartilhar</b> (quadrado com seta para cima) e depois em <b>Adicionar à Tela de Início</b>.'; }
+  else { $('instalarComo').innerHTML='Se o botão não aparecer: no Chrome, toque nos <b>três pontinhos ⋮</b> e em <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.'; $('btnInstalar').classList.add('oculto'); }
+  window.addEventListener('beforeinstallprompt',function(ev){ ev.preventDefault(); pedidoInstalar=ev; $('btnInstalar').classList.remove('oculto'); });
+  $('btnInstalar').onclick=function(){ if(!pedidoInstalar) return; pedidoInstalar.prompt(); pedidoInstalar.userChoice.then(function(r){ if(r.outcome==='accepted') card.classList.add('oculto'); pedidoInstalar=null; }); };
+  $('fecharInstalar').onclick=function(){ card.classList.add('oculto'); Mem.gravar('mt_instalar_fechado',1); };
+  window.addEventListener('appinstalled',function(){ card.classList.add('oculto'); });
+}
+function mostrarConexao(){ $('faixaOffline').classList.toggle('oculto', navigator.onLine!==false); }
+window.addEventListener('online',mostrarConexao); window.addEventListener('offline',mostrarConexao);
+mostrarConexao(); iniciarInstalar();
+if('serviceWorker' in navigator){ window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); }); }
+
+/* exposto so para teste automatico */
+window.__mt={codificar:codificar,decodificar:decodificar,linkGoogle:linkGoogle,montarMensagem:montarMensagem,rota:function(){return rota;}};
+})();
+</script>
+</body>
+</html>
