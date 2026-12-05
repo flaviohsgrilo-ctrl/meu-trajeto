@@ -1,6 +1,6 @@
 /* App Meu Trajeto - service worker: guarda o app no celular para abrir sem internet.
    Ao mudar qualquer arquivo do app, aumente o numero da VERSAO para os celulares baixarem a nova. */
-var VERSAO = 'mt-app-v2';
+var VERSAO = 'mt-app-v3';
 var MAPA = 'mt-mapa';
 var LIMITE_MAPA = 600;
 var ARQUIVOS = [
@@ -12,7 +12,7 @@ var ARQUIVOS = [
 ];
 
 self.addEventListener('install', function (e) {
-  e.waitUntil(caches.open(VERSAO).then(function (c) { return c.addAll(ARQUIVOS); }).then(function () { return self.skipWaiting(); }));
+  e.waitUntil(caches.open(VERSAO).then(function (c) { return c.addAll(ARQUIVOS.map(function (u) { return new Request(u, { cache: 'reload' }); })); }).then(function () { return self.skipWaiting(); }));
 });
 
 self.addEventListener('activate', function (e) {
@@ -52,7 +52,7 @@ self.addEventListener('fetch', function (e) {
 
   /* A pagina: tenta a internet por 4 s (para pegar atualizacao); sem sinal, abre a guardada. */
   if (req.mode === 'navigate') {
-    e.respondWith(comPrazo(fetch(req), 4000).then(function (r) {
+    e.respondWith(comPrazo(fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }), 4000).then(function (r) {
       if (r && r.ok) { var copia = r.clone(); caches.open(VERSAO).then(function (c) { c.put('./index.html', copia); }); }
       return r;
     }).catch(function () {
